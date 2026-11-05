@@ -10,8 +10,8 @@ export class Gost3410Parameters {
     @AsnProp({ type: AsnPropTypes.ObjectIdentifier })
     curve = "";
 
-    @AsnProp({ type: AsnPropTypes.ObjectIdentifier })
-    digest = "";
+    @AsnProp({ type: AsnPropTypes.ObjectIdentifier, optional: true })
+    digest?: string;
 
     constructor(params: Partial<Gost3410Parameters> = {}) {
         Object.assign(this, params);

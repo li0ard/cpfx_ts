@@ -1,6 +1,6 @@
 {
   "name": "@li0ard/cpfx",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
@@ -27,7 +27,7 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@li0ard/gost": "^0.3.1",
+    "@li0ard/gost": "^0.3.2",
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "@peculiar/asn1-cms": "^2.11.1",

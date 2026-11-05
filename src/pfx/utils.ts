@@ -38,10 +38,12 @@ export const prepareTransportKey = async (
     salt: TArg<Uint8Array>,
     rounds: number
 ): Promise<TRet<Uint8Array>> => {
-    const hasher = gost341194.create();
+    let hasher = gost341194.create();
     const out = hasher.update(utf16le(pass)).update(salt).update(numberToBytesBE(1, 2)).digest();
-    for (let i = 2; i <= rounds; i++)
+    for (let i = 2; i <= rounds; i++) {
+        hasher = gost341194.create();
         hasher.update(out).update(salt).update(numberToBytesBE(i, 2)).digestInto(out);
+    }
 
     return out;
 }

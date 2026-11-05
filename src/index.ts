@@ -11,7 +11,7 @@ export type ExportOids = {
     /** Используемая кривая */
     curve: string;
     /** Алгоритм хэширования */
-    digest: string;
+    digest?: string;
 }
 
 /** Экспортированный приватный ключ */

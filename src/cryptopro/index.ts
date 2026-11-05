@@ -26,12 +26,12 @@ export const proceed_cryptopro = async (
     if(!container.isValidMAC()) throw new Error("Invalid container MAC");
     if(!masks.isValidMAC()) throw new Error("Invalid masks MAC");
 
-    const gost3410Paramters = AsnConvert.parse(
+    const gost3410Parameters = AsnConvert.parse(
         container.content.primaryKeyParameters.privateKeyParameters.parameters!,
         Gost3410Parameters
     );
 
-    const signer = getCurveByOid(gost3410Paramters.curve);
+    const signer = getCurveByOid(gost3410Parameters.curve);
     if(!signer) throw new Error("Invalid curve");
     const curveLength = signer.Point.Fp.BYTES;
 
@@ -45,12 +45,13 @@ export const proceed_cryptopro = async (
         signer.Point.Fn.div(maskedPrivateKey, mask)
     ) as TRet<Uint8Array>;
 
-    if(container.content.primaryFP) {
-        if(!equalBytes(
-            signer.getPublicKey(privateKey, false).slice(curveLength - 7, curveLength + 1).reverse(),
+    if(
+        container.content.primaryFP &&
+        !equalBytes(
+            signer.getPublicKey(privateKey).slice(curveLength - 8, curveLength).reverse(),
             new Uint8Array(container.content.primaryFP)
-        )) throw new Error("Public key verification error");
-    }
+        )
+    ) throw new Error("Public key verification error");
 
     return {
         privateKey: privateKey.reverse(),
@@ -58,7 +59,7 @@ export const proceed_cryptopro = async (
             algorithm: container.content.primaryKeyParameters.privateKeyParameters.algorithm == id_gost3410_agreement_512
                 ? id_gost3410_12_512
                 : id_gost3410_12_256,
-            ...gost3410Paramters
+            ...gost3410Parameters
         }
     }
 }
