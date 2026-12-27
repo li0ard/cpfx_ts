@@ -1,10 +1,10 @@
 import { AsnProp, AsnPropTypes, BitString } from "@peculiar/asn1-schema";
 import { AlgorithmIdentifier } from "@peculiar/asn1-x509";
 
-export const id_gostpbe = "1.2.840.113549.1.12.1.80";
-export const id_gost3410_12_256 = "1.2.643.7.1.1.1.1";
-export const id_gost3410_12_512 = "1.2.643.7.1.1.1.2";
-export const id_gost3410_agreement_512 = "1.2.643.7.1.1.6.2";
+export const id_gostpbe = "1.2.840.113549.1.12.1.80",
+    id_gost3410_12_256 = "1.2.643.7.1.1.1.1",
+    id_gost3410_12_512 = "1.2.643.7.1.1.1.2",
+    id_gost3410_agreement_512 = "1.2.643.7.1.1.6.2";
 
 export class Gost3410Parameters {
     @AsnProp({ type: AsnPropTypes.ObjectIdentifier })

@@ -1,5 +1,5 @@
 import { AsnConvert } from "@peculiar/asn1-schema";
-import { bytesToNumberLE, equalBytes, type TArg, type TRet } from "@noble/curves/utils.js";
+import { bytesToNumberLE, equalBytes } from "@noble/curves/utils.js";
 import { Container, ContainerMask, ContainerPrimary } from "./schema.js";
 import { cpkdf, ecb, getCurveByOid, MagmaLegacy, magmaSboxes } from "@li0ard/gost";
 import { Gost3410Parameters, id_gost3410_12_256, id_gost3410_12_512, id_gost3410_agreement_512 } from "../common.js";
@@ -12,16 +12,10 @@ import type { ExportedPrivateKey } from "../index.js";
  * @param primaryKey Файл `primary.key`
  * @param passw Пароль
  */
-export const proceed_cryptopro = async (
-    headerKey: TArg<Uint8Array>,
-    masksKey: TArg<Uint8Array>,
-    primaryKey: TArg<Uint8Array>,
-    passw: string
-): Promise<ExportedPrivateKey> => {
-    const container = AsnConvert.parse(headerKey, Container);
-    const masks = AsnConvert.parse(masksKey, ContainerMask);
-    const primary = AsnConvert.parse(primaryKey, ContainerPrimary);
-
+export const proceed_cryptopro = async (headerKey: Uint8Array, masksKey: Uint8Array, primaryKey: Uint8Array, passw: string): Promise<ExportedPrivateKey> => {
+    const container = AsnConvert.parse(headerKey, Container),
+        masks = AsnConvert.parse(masksKey, ContainerMask),
+        primary = AsnConvert.parse(primaryKey, ContainerPrimary);
     if(!(await container.verifyPassword(passw))) throw new Error("Invalid password");
     if(!container.isValidMAC()) throw new Error("Invalid container MAC");
     if(!masks.isValidMAC()) throw new Error("Invalid masks MAC");
@@ -29,22 +23,19 @@ export const proceed_cryptopro = async (
     const gost3410Parameters = AsnConvert.parse(
         container.content.primaryKeyParameters.privateKeyParameters.parameters!,
         Gost3410Parameters
-    );
-
-    const signer = getCurveByOid(gost3410Parameters.curve);
+    ),
+    signer = getCurveByOid(gost3410Parameters.curve);
     if(!signer) throw new Error("Invalid curve");
-    const curveLength = signer.Point.Fp.BYTES;
 
     const maskedPrivateKey = bytesToNumberLE(ecb(new MagmaLegacy(
         cpkdf(passw, new Uint8Array(masks.salt)),
         magmaSboxes.TC26_GOST_28147_PARAM_Z,
     )).decrypt(new Uint8Array(primary.value)));
 
-    const mask = bytesToNumberLE(new Uint8Array(masks.mask));
-    const privateKey = signer.Point.Fn.toBytes(
-        signer.Point.Fn.div(maskedPrivateKey, mask)
-    ) as TRet<Uint8Array>;
+    const mask = bytesToNumberLE(new Uint8Array(masks.mask)),
+        privateKey = signer.Point.Fn.toBytes(signer.Point.Fn.div(maskedPrivateKey, mask));
 
+    const curveLength = signer.Point.Fp.BYTES;
     if(
         container.content.primaryFP &&
         !equalBytes(
@@ -69,10 +60,7 @@ export const proceed_cryptopro = async (
  * @param headerKey Файл `header.key`
  * @param exportable Новое значение флага экспортируемости
  */
-export const changeContainerExportable = (
-    headerKey: TArg<Uint8Array>,
-    exportable: boolean
-): TRet<Uint8Array> => {
+export const changeContainerExportable = (headerKey: Uint8Array, exportable: boolean): Uint8Array<ArrayBuffer> => {
     const container = AsnConvert.parse(headerKey, Container);
     container.setExportable(exportable);
 

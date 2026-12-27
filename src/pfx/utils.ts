@@ -1,5 +1,5 @@
 import { cfb, gost341194, kdf_gostr3411_2012_256, kwp, mac_legacy, MagmaLegacy } from "@li0ard/gost";
-import { concatBytes, equalBytes, hexToBytes, numberToBytesBE, type TArg, type TRet } from "@noble/curves/utils.js";
+import { concatBytes, equalBytes, hexToBytes, numberToBytesBE } from "@noble/curves/utils.js";
 import { AsnConvert, OctetString } from "@peculiar/asn1-schema";
 import { PrivateKeyInfo } from "@peculiar/asn1-pkcs8";
 import { ExportedKey } from "./schema.js";
@@ -8,11 +8,10 @@ import { Gost3410Parameters, id_gost3410_12_256, id_gost3410_12_512 } from "../c
 
 export const KEYWRAP_LABEL = hexToBytes("26BDB878");
 
-export const parseEncapsulatedOctetString = (
-    data: TArg<Uint8Array> | TArg<ArrayBuffer>
-): TRet<Uint8Array> => new Uint8Array(AsnConvert.parse(data, OctetString).buffer);
+export const parseEncapsulatedOctetString = (data: Uint8Array | ArrayBuffer): Uint8Array<ArrayBuffer> =>
+    new Uint8Array(AsnConvert.parse(data, OctetString).buffer);
 
-const utf16le = (str: string): TRet<Uint8Array> => {
+const utf16le = (str: string): Uint8Array<ArrayBuffer> => {
     const buffer = new Uint8Array(str.length * 2);
     for (let i = 0; i < str.length; i++) {
         const code = str.charCodeAt(i);
@@ -33,11 +32,7 @@ const utf16le = (str: string): TRet<Uint8Array> => {
  * @param salt Вектор инициализации (Прописан в PFX)
  * @param rounds Количество итераций хэширования (Прописано в PFX)
  */
-export const prepareTransportKey = async (
-    pass: string,
-    salt: TArg<Uint8Array>,
-    rounds: number
-): Promise<TRet<Uint8Array>> => {
+export const prepareTransportKey = async (pass: string, salt: Uint8Array, rounds: number): Promise<Uint8Array<ArrayBuffer>> => {
     let hasher = gost341194.create();
     const out = hasher.update(utf16le(pass)).update(salt).update(numberToBytesBE(1, 2)).digest();
     for (let i = 2; i <= rounds; i++) {
@@ -58,11 +53,7 @@ export const prepareTransportKey = async (
  * gost2814789_cfb(key, encrypted, salt, CRYPTO_PRO_A_PARAM_SET)
  * ```
  */
-export const decodeTransport = (
-    key: TArg<Uint8Array>,
-    salt: TArg<Uint8Array>,
-    encrypted: TArg<Uint8Array>
-): TRet<Uint8Array> => cfb(
+export const decodeTransport = (key: Uint8Array, salt: Uint8Array, encrypted: Uint8Array): Uint8Array<ArrayBuffer> => cfb(
     new MagmaLegacy(key),
     salt.subarray(0,8)
 ).decrypt(encrypted);
@@ -77,14 +68,13 @@ export const decodeTransport = (
  * ```
  * @param blob Ключевой блоб
  */
-export const parseBlob = (blob: TArg<Uint8Array>) => {
+export const parseBlob = (blob: Uint8Array) => {
     const pki = AsnConvert.parse(blob, PrivateKeyInfo);
     const parsedBlob = AsnConvert.parse(
         new Uint8Array(pki.privateKey.buffer).subarray(16), // Пропускаем блоб КриптоПро
         ExportedKey
     );
-
-    const keyOids = AsnConvert.parse(parsedBlob.value.keyParameters.privateKeyParameters.parameters!, Gost3410Parameters)
+    const keyOids = AsnConvert.parse(parsedBlob.value.keyParameters.privateKeyParameters.parameters!, Gost3410Parameters);
 
     return {
         // Формат для key wrap Магмы: UKM || CEK_ENC || CEK_MAC
@@ -113,8 +103,8 @@ export const parseBlob = (blob: TArg<Uint8Array>) => {
  * ```
  */
 export const decodeExport = (
-    transportKey: TArg<Uint8Array>,
-    exportKeyStruct: TArg<Uint8Array>
+    transportKey: Uint8Array,
+    exportKeyStruct: Uint8Array
 ): ExportedPrivateKey => {
     const blob = parseBlob(exportKeyStruct);
     if(blob.oids.algorithm !== id_gost3410_12_256 && blob.oids.algorithm !== id_gost3410_12_512)
@@ -123,13 +113,11 @@ export const decodeExport = (
     const exportKey = kdf_gostr3411_2012_256(
         transportKey,
         KEYWRAP_LABEL,
-        blob.exportEncoding.subarray(0, 8)
+        blob.exportEncoding.subarray(0,8)
     );
-    const macActual = mac_legacy(new MagmaLegacy(exportKey))
-    .compute(blob.macPayload).subarray(0,4);
+    const macActual = mac_legacy(new MagmaLegacy(exportKey)).compute(blob.macPayload).subarray(0,4);
     if(!equalBytes(macActual, blob.mac))
         throw new Error("Invalid MAC of export key structure");
 
-    const privateKey = kwp(exportKey).unwrap(blob.exportEncoding);
-    return { privateKey, oids: blob.oids }
+    return { privateKey: kwp(exportKey).unwrap(blob.exportEncoding), oids: blob.oids }
 }

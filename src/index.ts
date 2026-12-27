@@ -1,5 +1,5 @@
 import { AlgorithmIdentifier } from "@peculiar/asn1-x509";
-import { base64, type TArg, type TRet } from "@scure/base";
+import { base64 } from "@scure/base";
 import { AsnConvert, OctetString } from "@peculiar/asn1-schema";
 import { PrivateKeyInfo } from "@peculiar/asn1-pkcs8";
 import { Gost3410Parameters } from "./common.js";
@@ -17,12 +17,12 @@ export type ExportOids = {
 /** Экспортированный приватный ключ */
 export type ExportedPrivateKey = {
     /** Приватный ключ */
-    privateKey: TRet<Uint8Array>;
+    privateKey: Uint8Array<ArrayBuffer>;
     /** OID алгоритмов приватного ключа */
     oids: ExportOids;
 }
 
-const pem = (data: TArg<Uint8Array>, header: string): string => `-----BEGIN ${header.toUpperCase()}-----\n${base64.encode(data).replace(/(.{64})/g, "$1\n")}\n-----END ${header.toUpperCase()}-----`;
+const pem = (data: Uint8Array, header: string): string => `-----BEGIN ${header.toUpperCase()}-----\n${base64.encode(data).replace(/(.{64})/g, "$1\n")}\n-----END ${header.toUpperCase()}-----`;
 
 /** Конвертация экспортированного ключа в PEM */
 export const encodePrivateKeyToPem = (
